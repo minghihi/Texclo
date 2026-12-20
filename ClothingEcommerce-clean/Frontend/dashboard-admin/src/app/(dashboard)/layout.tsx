@@ -1,0 +1,426 @@
+"use client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import useAuthStore from "@/stores/useAuthStore";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Users,
+  Palette,
+  ClipboardList,
+  Gift,
+  LogOut,
+  Menu,
+  X,
+  List,
+  Warehouse,
+  Ruler,
+  User,
+} from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+// import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+
+interface SidebarItem {
+  title: string;
+  href?: string;
+  icon: React.ElementType;
+  children?: SidebarItem[];
+  requireRole?: "ADMIN" | "STAFF";
+}
+const sidebarItems: SidebarItem[] = [
+  {
+    title: "Trang tổng quan",
+    href: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Quản lý tài khoản",
+    icon: Users,
+    href: "/users",
+    requireRole: "ADMIN",
+  },
+  {
+    title: "Quản lý danh mục",
+    icon: ShoppingCart,
+    children: [
+      {
+        title: "Danh sách danh mục chính",
+        href: "/categories",
+        icon: List,
+      },
+      {
+        title: "Danh sách danh mục con",
+        href: "/subcategories",
+        icon: List,
+      },
+    ],
+  },
+  {
+    title: "Quản lý sản phẩm",
+    href: "/list-product",
+    icon: ShoppingCart,
+  },
+  {
+    title: "Quản lý màu sắc",
+    href: "/colors",
+    icon: Palette,
+  },
+  {
+    title: "Quản lý kích thước",
+    href: "/sizes",
+    icon: Ruler,
+  },
+  {
+    title: "Quản lý đơn hàng",
+    href: "/orders",
+    icon: ClipboardList,
+  },
+  {
+    title: "Quản lý mã giảm giá",
+    href: "/coupon-list",
+    icon: Gift,
+  },
+  {
+    title: "Quản lý kho",
+    href: "/stock",
+    icon: Warehouse,
+  },
+];
+
+interface SidebarProps {
+  collapsed: boolean;
+  onCollapse: (collapsed: boolean) => void;
+  className?: string;
+}
+
+function Sidebar({
+  collapsed,
+  className,
+}: Omit<SidebarProps, "onCollapse">) {
+  const { isAdmin } = useAuthStore();
+  const [openItems, setOpenItems] = useState<string[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const filteredSidebarItems = sidebarItems.filter((item) => {
+    if (!item.requireRole) {
+      return true;
+    }
+    if (item.requireRole === "ADMIN") {
+      return mounted ? isAdmin() : false;
+    }
+    return true;
+  });
+  const toggleItem = (title: string) => {
+    setOpenItems((prev) =>
+      prev.includes(title)
+        ? prev.filter((item) => item !== title)
+        : [...prev, title]
+    );
+  };
+
+  const renderSidebarItem = (item: SidebarItem, depth = 0) => {
+    const hasChildren = item.children && item.children.length > 0;
+    const isOpen = openItems.includes(item.title);
+    const Icon = item.icon;
+
+    if (hasChildren) {
+      return (
+        <div key={item.title}>
+          <Button
+            variant="ghost"
+            className={cn(
+              "w-full justify-start text-left",
+              collapsed && "justify-center",
+              "my-1",
+              depth > 0 && "pl-8"
+            )}
+            onClick={() => toggleItem(item.title)}
+          >
+            <Icon className=" h-4 w-4" />
+            {!collapsed && (
+              <>
+                <span>{item.title}</span>
+                <span className="ml-auto">{isOpen ? "−" : "+"}</span>
+              </>
+            )}
+          </Button>
+          {isOpen && !collapsed && (
+            <div className="ml-4 ">
+              {item.children?.map((child) =>
+                renderSidebarItem(child, depth + 1)
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <Button
+        key={item.title}
+        asChild
+        variant="ghost"
+        className={cn(
+          "w-full justify-start text-left",
+          collapsed && "justify-center",
+          "my-1",
+          depth > 0 && "pl-8"
+        )}
+      >
+        <Link href={item.href || "#"}>
+          <Icon className="h-4 w-4" />
+          {!collapsed && <span>{item.title}</span>}
+        </Link>
+      </Button>
+    );
+  };
+
+  return (
+    <div className={cn("pb-12", className)}>
+      <div className="space-y-4 py-4">
+        <div className="px-3 py-2">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/images/logo_new.png"
+              alt="TEXCLO Logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 object-contain"
+              unoptimized
+            />
+            <h2
+              className={cn(
+                "text-lg font-semibold text-white",
+                collapsed && "hidden"
+              )}
+            >
+              TEXCLO Admin
+            </h2>
+          </div>
+        </div>
+        <div className="px-3">
+          <div className="space-y-1">
+            {filteredSidebarItems.map((item) => renderSidebarItem(item))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const { authUser, logout } = useAuthStore();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setShowLogoutDialog(false);
+      window.location.href = "/login";
+    } catch (error) {
+      console.error("Logout error:", error);
+      setShowLogoutDialog(false);
+      toast.error("Đăng xuất thất bại");
+    }
+  };
+
+  return (
+    // <ProtectedRoute>
+    <div className="flex h-screen bg-gray-100">
+      {/* Desktop Sidebar */}
+      <div
+        className={cn(
+          "hidden md:flex md:flex-col md:fixed md:inset-y-0 bg-gray-900 transition-all duration-300",
+          collapsed ? "md:w-20" : "md:w-64"
+        )}
+      >
+        <ScrollArea className="flex-1">
+          <Sidebar
+            collapsed={collapsed}
+            className="text-white"
+          />
+        </ScrollArea>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          className="p-0 bg-gray-900 text-white border-gray-700"
+        >
+          <ScrollArea className="h-full">
+            <Sidebar
+              collapsed={false}
+              className="text-white"
+            />
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
+
+      {/* Main Content */}
+      <div
+        className={cn(
+          "flex-1 flex flex-col overflow-hidden transition-all duration-300",
+          collapsed ? "md:ml-20" : "md:ml-64"
+        )}
+      >
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center space-x-4">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="md:hidden"
+                    onClick={() => setMobileOpen(true)}
+                  >
+                    <Menu className="h-6 w-6" />
+                  </Button>
+                </SheetTrigger>
+              </Sheet>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hidden md:flex"
+                onClick={() => setCollapsed(!collapsed)}
+              >
+                {collapsed ? (
+                  <Menu className="h-6 w-6" />
+                ) : (
+                  <X className="h-6 w-6" />
+                )}
+              </Button>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="flex items-center gap-3 h-auto py-1.5 px-3 rounded-xl hover:bg-gray-100 transition-all border border-transparent hover:border-gray-200 cursor-pointer"
+                  >
+                    <Avatar className="h-9 w-9 border border-gray-200 bg-gray-100">
+                      <AvatarFallback className="bg-gray-900 text-white text-xs font-bold">
+                        {authUser?.fullName ? authUser.fullName.charAt(0).toUpperCase() : "A"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="hidden md:block text-left">
+                      <p className="text-sm font-semibold text-gray-900 leading-tight">
+                        {authUser?.fullName}
+                      </p>
+                      <p className="text-xs text-gray-500 font-normal leading-tight mt-0.5">
+                        {authUser?.email}
+                      </p>
+                    </div>
+                    {/* Dấu 3 gạch */}
+                    <div className="p-1 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-200/60 transition-colors">
+                      <Menu className="h-4 w-4" />
+                    </div>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 p-1.5 rounded-2xl shadow-xl border border-gray-100 bg-white animate-in fade-in-0 zoom-in-95 duration-150"
+                >
+                  {/* Mobile user info */}
+                  <div className="md:hidden px-3 py-2 border-b border-gray-100 mb-1">
+                    <p className="text-sm font-semibold text-gray-900 truncate">
+                      {authUser?.fullName}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {authUser?.email}
+                    </p>
+                  </div>
+
+                  <DropdownMenuItem asChild className="rounded-xl px-3 py-2.5 cursor-pointer text-gray-700 hover:text-gray-900 hover:bg-gray-100 focus:bg-gray-100 transition-colors">
+                    <Link href="/users/profile" className="flex items-center gap-2.5 w-full text-sm font-medium">
+                      <User className="h-4 w-4 text-gray-500" />
+                      <span>Xem hồ sơ</span>
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="my-1 bg-gray-100" />
+
+                  <AlertDialog
+                    open={showLogoutDialog}
+                    onOpenChange={setShowLogoutDialog}
+                  >
+                    <AlertDialogTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer text-left outline-none"
+                      >
+                        <LogOut className="h-4 w-4 text-red-500" />
+                        <span>Đăng xuất</span>
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="rounded-2xl max-w-md">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="text-lg font-bold text-gray-900">
+                          Xác nhận đăng xuất
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-sm text-gray-600">
+                          Bạn có chắc chắn muốn đăng xuất khỏi hệ thống quản trị không?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter className="gap-2 sm:gap-0">
+                        <AlertDialogCancel className="rounded-xl">Hủy</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleLogout}
+                          className="rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium"
+                        >
+                          Đăng xuất
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 overflow-auto p-6">{children}</main>
+      </div>
+    </div>
+    // </ProtectedRoute>
+  );
+}

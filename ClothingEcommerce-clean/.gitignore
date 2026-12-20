@@ -1,0 +1,21 @@
+# Thư viện & file build (tự tạo lại bằng npm install / mvn)
+node_modules/
+.next/
+out/
+target/
+build/
+dist/
+
+# File bí mật & cấu hình cá nhân
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE / hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
